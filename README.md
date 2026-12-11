@@ -1,6 +1,8 @@
 # ZTH Design Studio 4.0.1
 
-> 4.0.1 为未发布的维护候选；旧版安装验收记录不能代替本候选验证。
+> **[4.0.1 已发布](https://github.com/Zeruik/zth-design-studio/releases/tag/v4.0.1)**。本次提供 Windows x64 安装包和离线网页包，未随包发布 Android APK 或 iOS IPA。Windows 安装测试与编辑器保存、重开已验证；不等同于移动实机验收。
+>
+> **[4.0.1 is available](https://github.com/Zeruik/zth-design-studio/releases/tag/v4.0.1).** This patch ships a Windows x64 installer and an offline web package, not an Android APK or iOS IPA. Windows installer and editor save/reopen checks passed; mobile hardware was not validated for this release.
 
 **赋形造物工作室 · 离线平面设计器**
 
