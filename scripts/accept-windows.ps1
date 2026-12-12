@@ -137,15 +137,18 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       }
       const saved=await E.dbGet('work:'+workId);
       if(!saved||!saved.revisions?.length)throw Error('Work or revision lost');
-      const rev=await W.expand(saved.revisions[0].document);
+      // Opening a work also snapshots the current draft, so verify the
+      // original manual checkpoint by content instead of ordering.
+      const revisions=await Promise.all(saved.revisions.map(r=>W.expand(r.document)));
       await W.openDocument(saved.document);await E.whenIdle();E.canvas.renderAll();
       const p=E.getProject(),texts=doc=>doc.pages[0].canvas.objects.map(o=>o.text);
-      return {workId:p.workId,version:p.appVersion,revision:texts(rev),draft:texts(p),png:E.canvas.toDataURL({format:'png'}).length};
+      return {workId:p.workId,version:p.appVersion,revisions:revisions.map(texts),draft:texts(p),png:E.canvas.toDataURL({format:'png'}).length};
    }
    const id=mode==='seed'?null:fs.readFileSync(record,'utf8');
    const result=await evaluate('('+verify.toString()+')('+JSON.stringify(id)+')');
    assert.equal(result.version,version);assert.ok(result.png>1000);
-   assert.deepEqual(result.revision,['QA V4']);assert.deepEqual(result.draft,['QA V4','QA draft']);
+   assert.ok(result.revisions.some(r=>r.length===1&&r[0]==='QA V4'),'Original V4 manual checkpoint missing');
+   assert.deepEqual(result.draft,['QA V4','QA draft']);
    if(id)assert.equal(result.workId,id);else fs.writeFileSync(record,result.workId,{flag:'wx'});
    socket.send(JSON.stringify({id:++next,method:'Runtime.evaluate',params:{expression:'window.close()'}}));
    const until=Date.now()+30000;
