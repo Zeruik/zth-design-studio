@@ -1,0 +1,70 @@
+name: Windows installed editor acceptance
+on:
+  workflow_dispatch:
+  push:
+    branches: ['qa/windows-acceptance', 'release/**']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  released:
+    runs-on: windows-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install 4.0, upgrade to 5.0, uninstall and reinstall to a new location
+        shell: pwsh
+        run: ./scripts/accept-windows.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-released-acceptance
+          path: qa-output/windows-acceptance.txt
+          retention-days: 7
+  candidate:
+    if: startsWith(github.ref, 'refs/heads/release/')
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Fetch the exact successful preview build for this branch and commit
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $until=(Get-Date).AddMinutes(20)
+          $run=$null
+          do {
+            $response=gh api "repos/$env:GITHUB_REPOSITORY/actions/runs?head_sha=$env:GITHUB_SHA&per_page=100" | ConvertFrom-Json
+            if ($LASTEXITCODE -ne 0) {throw 'Unable to query workflow runs'}
+            $run=$response.workflow_runs | Where-Object {
+                $_.path -eq '.github/workflows/preview.yml' -and $_.event -eq 'push' -and
+                $_.head_branch -eq $env:GITHUB_REF_NAME -and $_.head_sha -eq $env:GITHUB_SHA -and
+                $_.head_repository.full_name -eq $env:GITHUB_REPOSITORY
+            } | Sort-Object id -Descending | Select-Object -First 1
+            if ($run.status -eq 'completed') {break}
+            Start-Sleep -Seconds 20
+          } while ((Get-Date) -lt $until)
+          if ($run.conclusion -ne 'success') {throw 'No successful matching Windows preview found'}
+          gh run download $run.id --repo $env:GITHUB_REPOSITORY --name "ZTH-Design-Studio-Windows-candidate-$env:GITHUB_SHA" --dir candidate
+          if ($LASTEXITCODE -ne 0) {throw 'Unable to download the Windows preview'}
+      - name: Verify candidate installation, upgrades, retained work and uninstall
+        shell: pwsh
+        run: ./scripts/accept-windows.ps1 -Candidate candidate/release
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-candidate-acceptance
+          path: qa-output/windows-acceptance.txt
+          retention-days: 7
