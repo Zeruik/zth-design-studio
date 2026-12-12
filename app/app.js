@@ -37,7 +37,7 @@ function scheduleAutosave(){
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),3500);}
 function snapshot(){return {width,height,canvas:canvas.toObject()};}
 function currentIntoPages(){pages[pageIndex]={...snapshot(),name:pages[pageIndex]?.name||'页面 '+(pageIndex+1)};}
-function project(){currentIntoPages();return {format:'zthpmsj',schema:1,appVersion:'4.0.1',workId,name:$('projectName').value,fonts:window.ZTH_FONTS?ZTH_FONTS.collectUsed(pages):(portableFont?[{family:'ZTH Sans',src:portableFont}]:[]),pages,activePage:pageIndex,savedAt:new Date().toISOString()};}
+function project(){currentIntoPages();return {format:'zthpmsj',schema:1,appVersion:'5.0.0',workId,name:$('projectName').value,fonts:window.ZTH_FONTS?ZTH_FONTS.collectUsed(pages):(portableFont?[{family:'ZTH Sans',src:portableFont}]:[]),pages,activePage:pageIndex,savedAt:new Date().toISOString()};}
 // History stores the whole document, with shared image payloads kept only once.
 const HISTORY_LIMIT=50,HISTORY_BYTES=48*1024*1024,historyListeners=new Set(),historyAssets=new Map(),historyAssetValues=new Map(),objectKeys=new WeakMap();
 let historyMeta=[],assetSequence=0,objectSequence=0,mergeBoundary=0,operationTail=Promise.resolve(),operationCount=0,documentEpoch=0,canvasGeneration=0;
@@ -238,7 +238,7 @@ async function newBlank(force=false){
  if((editingBlocked()&&!force)||busy)return false;const alreadySwitching=switching;switching=true;
  try{
   if(!force&&!await confirmSwitch())return false;
-  await loadProject({format:'zthpmsj',schema:1,appVersion:'4.0.1',workId:crypto.randomUUID(),name:'未命名作品',fonts:[],activePage:0,pages:[{width:1080,height:1440,canvas:{objects:[],background:'#ffffff'}}]},{label:'新建空白作品'});
+  await loadProject({format:'zthpmsj',schema:1,appVersion:'5.0.0',workId:crypto.randomUUID(),name:'未命名作品',fonts:[],activePage:0,pages:[{width:1080,height:1440,canvas:{objects:[],background:'#ffffff'}}]},{label:'新建空白作品'});
   await window.ZTH_WORKS?.save();document.body.classList.remove('show-library','show-properties');return true;
  }finally{switching=alreadySwitching;notifyHistory();}
 }
@@ -328,6 +328,32 @@ document.addEventListener('keydown',e=>{
  else if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)&&selected()){e.preventDefault();changeObject(o=>{let d=e.shiftKey?10:1;o.set({left:o.left+(e.key==='ArrowLeft'?-d:e.key==='ArrowRight'?d:0),top:o.top+(e.key==='ArrowUp'?-d:e.key==='ArrowDown'?d:0)});});}
 });
 
+// A generated series is one edit. Preserve any page with user content or a custom background.
+function canUseBlank(){
+ return pages.length===1&&!canvas.getObjects().length&&canvas.backgroundColor==='#ffffff'&&
+  width===1080&&height===1440&&$('projectName').value==='未命名作品'&&historyIndex===0&&
+  (!pages[0].name||pages[0].name==='页面 1');
+}
+function insertSeries(generated){
+ if(editingBlocked())return Promise.resolve(false);
+ return runCanvasOperation(async()=>{
+  currentIntoPages();
+  if(!Array.isArray(generated)||!generated.length)throw Error('请选择尺寸');
+  const batch=JSON.parse(JSON.stringify(generated)),replace=canUseBlank();
+  const next=replace?batch:pages.concat(batch);
+  ZTH_ALGORITHMS.validateProject({format:'zthpmsj',schema:1,pages:next});
+  await hydrate(batch[0]);
+  pageIndex=next.length-batch.length;pages=next;
+  if(replace)$('projectName').value=batch[0].canvas.objects.find(o=>o.role==='title')?.text||'系列海报';
+  changed(batch.length===1?'生成海报':'生成系列海报');renderPages();return true;
+ });
+}
+function movePage(from,to){
+ if(editingBlocked()||from===to||![from,to].every(i=>Number.isInteger(i)&&i>=0&&i<pages.length))return false;
+ currentIntoPages();const active=pages[pageIndex];
+ pages.splice(to,0,pages.splice(from,1)[0]);pageIndex=pages.indexOf(active);
+ changed('调整页面顺序');renderPages();return true;
+}
 function getPages(){currentIntoPages();return pages.map((page,index)=>({index,name:page.name||'页面 '+(index+1),width:page.width,height:page.height,active:index===pageIndex}));}
 function switchPage(index){
  if(switching)return Promise.resolve(false);return runCanvasOperation(async()=>{
@@ -359,6 +385,7 @@ function renderPages(){let el=$('pages');el.replaceChildren();pages.forEach((p,i
 window.ZTH_EDITOR={loadProject,applyTemplate,newBlank,canEdit,add,changeObject,syncProps,cancelAutosave,canvas,sceneObject,insertImage,download,toast,dbGet,dbPut,dbAtomic,openTab,getProject:project,getSize:()=>({width,height}),addImportedPage:addPage,changed,importFile,
  undo,redo,goToHistory,getHistory,subscribeHistory,whenIdle:()=>operationTail,hasPendingOperations:()=>operationCount>0,isBusy:editingBlocked,breakHistoryMerge,getPages,switchPage,addPage,deletePage,duplicatePage,renamePage,resizeCanvas,setBackground,getSelectionOverflow,fitSelectionToCanvas,setLayerMultiSelect,getLayerMultiSelect,remove,duplicate,groupSelection,ungroupSelection};
 window.ZTHAndroidSaved=ok=>toast(ok?'文件已保存到所选位置':'保存已取消或失败');
+Object.assign(window.ZTH_EDITOR,{movePage,insertSeries,canUseBlank});
 async function init(){
  // app.js exposes ZTH_EDITOR before later classic/module scripts register their
  // extensions. Cached file:// fonts may resolve while the HTML parser is still

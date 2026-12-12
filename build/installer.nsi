@@ -4,7 +4,7 @@ Unicode true
 !include "WinVer.nsh"
 !include "x64.nsh"
 !ifndef APP_VERSION
- !define APP_VERSION "4.0.0"
+ !define APP_VERSION "5.0.0"
 !endif
 !ifndef APP_SIZE_KB
  !define APP_SIZE_KB 400000

@@ -76,7 +76,7 @@ final class EditorViewController: UIViewController, WKNavigationDelegate, WKUIDe
               exportDirectory == nil, presentedViewController == nil,
               let body = message.body as? [String: String], let name = body["name"],
               let encoded = body["encoded"], encoded.count <= 100_000_000,
-              ["zthpmsj", "png", "jpg", "svg", "pdf"].contains((name as NSString).pathExtension.lowercased()),
+              ["zthpmsj", "png", "jpg", "svg", "pdf", "zip"].contains((name as NSString).pathExtension.lowercased()),
               let bytes = Data(base64Encoded: encoded) else { saved(false); return }
         let safeName = name.components(separatedBy: CharacterSet(charactersIn: "\\/:*?\"<>|")).joined(separator: "-")
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

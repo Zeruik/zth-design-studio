@@ -1,4 +1,11 @@
-# ZTH Design Studio 4.0.1 (candidate, unreleased)
+# ZTH Design Studio 5.0.0
+
+- 用四种原创矢量插画、六组主题色和六种尺寸制作系列海报。标题按实际字形排版，每一页均可继续编辑。
+- 在多页总览中调整顺序、修改页名、直接演示。允许批量导出多页 PDF 和按页编号的 PNG 压缩包。
+- 新增页面可整组撤销和重做。修复部分组合图形保存后无法重新打开的问题。
+- 原模板保持只读。升级前建议导出可编辑工程备份。iOS 压缩包仅适用于模拟器。
+
+# ZTH Design Studio 4.0.1
 
 - Isolate offline caches by installation scope.
 - Register a checksum-verified source font for repeatable native text geometry regression tests.

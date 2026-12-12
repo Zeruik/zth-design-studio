@@ -17,7 +17,7 @@ function start(){
  const navIcons={templates:'LayoutTemplate',text:'Type',elements:'Shapes',brand:'Hexagon',uploads:'Upload',smart:'Sparkles'};
  document.querySelectorAll('nav [data-tab]').forEach(b=>{b.querySelector('span')?.replaceChildren(icon(navIcons[b.dataset.tab],21));});
  $('settingsBtn').querySelector('span').replaceChildren(icon('Settings2',21));
- document.querySelector('.wordmark small').textContent='本地创作工作台 · 4.0';
+ document.querySelector('.wordmark small').textContent='本地创作工作台 · 5.0';
  replaceButton('newDraftBtn','Plus','新建');replaceButton('worksBtn','FolderOpen','作品');replaceButton('exportBtn','Download','导出');
  replaceButton('undoBtn','Undo2','撤销');replaceButton('redoBtn','Redo2','重做');replaceButton('duplicateBtn','Copy','复制');replaceButton('deleteBtn','Trash2','删除');replaceButton('groupBtn','Group','组合');replaceButton('ungroupBtn','Ungroup','拆分');
  replaceButton('propertiesBtn','SlidersHorizontal','属性');replaceButton('selectionMore','SlidersHorizontal','更多');
@@ -112,7 +112,8 @@ function start(){
  function updateSelection(){
   const o=C.getActiveObject(),has=!!o;document.body.classList.toggle('has-selection',has);
   textGroup.hidden=!o||!['textbox','text','i-text'].includes(o.type);
-  imageGroup.hidden=!o||o.type!=='image'&&o.role!=='qr';empty.hidden=C.getObjects().length>0;
+  imageGroup.hidden=!o||o.type!=='image'&&o.role!=='qr';
+  if(!empty.classList.contains('st-welcome'))empty.hidden=C.getObjects().length>0;
   overflowNotice.hidden=!o||!outsideCanvas(o);fitSelection.disabled=!o||!E.canEdit(o,{silent:true});
   for(const id of ['duplicateBtn','deleteBtn','groupBtn','ungroupBtn']){const b=$(id);if(b)b.disabled=!has||!E.canEdit(o,{silent:true});}
   if(has){$('groupBtn').disabled=o.type!=='activeselection'||!E.canEdit(o,{silent:true});$('ungroupBtn').disabled=o.type!=='group'||!E.canEdit(o,{silent:true});}
@@ -131,6 +132,7 @@ function start(){
  const commandHead=el('div','v4-command-head');const commandInput=el('input');commandInput.type='search';commandInput.placeholder='搜索操作、工具或快捷键…';commandInput.setAttribute('aria-label','搜索操作');commandHead.append(icon('Search',21),commandInput,button('关闭','X',()=>commandDialog.close()));
  const commandResults=el('div','v4-command-results');commandDialog.append(commandHead,commandResults,el('p','muted','↑ ↓ 选择 · Enter 执行 · Esc 关闭'));document.body.append(commandDialog);
  const actions=[
+  ['系列海报 · 一稿多尺寸','Sparkles','',()=>window.ZTH_STUDIO.open()],['页面总览与演示','Grid2X2','',()=>window.ZTH_STUDIO.overview()],
   ['新建空白草稿','FilePlus2','',()=>$('newDraftBtn').click()],['我的作品与回收站','FolderOpen','',()=>$('worksBtn').click()],['保存到我的作品','Save','Ctrl+S',()=>quickSave.click()],['备份工程文件','Save','Ctrl+Shift+S',()=>$('saveBtn').click()],['打开工程 / 导入图片','FolderOpen','',()=>$('openBtn').click()],['导出图片与 PDF','Download','',()=>$('exportBtn').click()],
   ['撤销上一步','Undo2','Ctrl+Z',()=>E.undo?.()],['重做下一步','Redo2','Ctrl+Shift+Z',()=>E.redo?.()],['操作历史','History','',()=>showInspector('history')],['图层与查找','Layers','',()=>showInspector('layers')],['调整画布尺寸','Grid2X2','',()=>$('resizeBtn').click()],['尺寸与设计知识','BookOpen','',openGuides],['专注画布 / 恢复面板','Maximize2','',()=>focusBtn.click()],
   ['添加文字','Type','',()=>openLibrary('text')],['箭头 / 符号 / 工具素材','Shapes','',()=>openLibrary('elements')],['浏览模板','LayoutTemplate','',()=>openLibrary('templates')],['偏好设置与动效','Settings2','',()=>$('settingsBtn').click()]

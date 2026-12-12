@@ -65,7 +65,7 @@ if(!app.requestSingleInstanceLock()){app.quit();}else{
 ipcMain.on('zth:ready',event=>{if(!trustedSender(event))return;rendererReady=true;if(pendingFile){const file=pendingFile;pendingFile=null;openProject(file);}});
 ipcMain.handle('zth:save',async(event,request)=>{
  if(!trustedSender(event)||!request||typeof request.name!=='string'||!ArrayBuffer.isView(request.bytes)||request.bytes.byteLength>250*1024*1024)throw Error('无效的导出请求');
- const name=path.basename(request.name).replace(/[<>:"/\\|?*]/g,'-');if(!/\.(zthpmsj|png|jpg|svg|pdf)$/i.test(name))throw Error('不支持的文件格式');
+ const name=path.basename(request.name).replace(/[<>:"/\\|?*]/g,'-');if(!/\.(zthpmsj|png|jpg|svg|pdf|zip)$/i.test(name))throw Error('不支持的文件格式');
  const result=await dialog.showSaveDialog(win,{defaultPath:path.join(lastSaveDirectory||app.getPath('documents'),name)});if(result.canceled||!result.filePath)return false;
  lastSaveDirectory=path.dirname(result.filePath);
  await nativeWrites.track(()=>atomicWriteFile(result.filePath,Buffer.from(request.bytes.buffer,request.bytes.byteOffset,request.bytes.byteLength)));return true;

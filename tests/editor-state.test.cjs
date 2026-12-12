@@ -98,6 +98,27 @@ function fixture({realObjects=false,realCanvas=false}={}) {
   };
 }
 
+test('series generation, active page reorder and undo round-trip as atomic edits',async()=>{
+ const f=fixture(),e=f.editor;
+ f.context.ZTH_ALGORITHMS.validateProject=require('../app/algorithms.js').validateProject;
+ await e.newBlank(true);
+ const pages=['A','B','C'].map(name=>({name,width:1080,height:1080,canvas:{objects:[],background:'#323232'}}));
+ const names=()=>e.getPages().map(p=>p.name).join('');
+ assert.equal(e.canUseBlank(),true);
+ await e.insertSeries(pages);
+ assert.equal(names(),'ABC');
+ assert.equal(e.movePage(0,2),true);
+ assert.equal(names(),'BCA');
+ assert.equal(e.getPages()[2].active,true);
+ await e.undo();assert.equal(names(),'ABC');
+ await e.undo();assert.equal(e.getPages().length,1);
+ await e.redo();assert.equal(names(),'ABC');
+ await e.insertSeries(pages);assert.equal(names(),'ABCABC');
+ await assert.rejects(e.insertSeries(Array(25).fill(pages[0])),/30/);
+ assert.equal(names(),'ABCABC');
+ await e.undo();assert.equal(names(),'ABC');
+});
+
 test('locking a text object exits text editing and blocks both drag transforms and editing',()=>{
   const f=fixture();const text=object('textbox',{isEditing:true});f.context.subject=text;
   f.run('setLocked(subject,true)');

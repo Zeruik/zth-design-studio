@@ -1,4 +1,4 @@
-# ZTH Design Studio 2.0 — iOS / iPadOS
+# ZTH Design Studio 5.0 — iOS / iPadOS
 
 这是原生 iOS Xcode 工程，内置完整离线编辑器；支持 iPhone / iPad、横竖屏、安全区、文件导入和“存储到文件”。它不是签名 IPA，也不是 App Store/TestFlight 发布。
 
@@ -25,7 +25,7 @@ xcodebuild -project ios/ZTHDesignStudio.xcodeproj -scheme ZTHDesignStudio -confi
 
 ## 版本状态
 
-Windows 环境已准备工程及资源；没有在当前 Windows 机器上执行 Xcode 编译或 iPhone 实机验收。必须在 Mac 上完成编译、文件导入/导出、IndexedDB 历史恢复、横竖屏、键盘与安全区验证，再发布签名 IPA。
+模拟器构建、安装和启动结果请查看对应提交的 GitHub Actions 记录。必须在 Mac 上完成编译、文件导入/导出、IndexedDB 历史恢复、横竖屏、键盘与安全区验证，再发布签名 IPA。
 
 采用 UIKit + WKWebView 自定义本地资源源，不运行外部服务器。安全区约束在原生层执行。用户点保存时通过 UIDocumentPicker 导出，取消保存会传回取消状态；文件导入使用 WebKit 的系统文件选择器。
 

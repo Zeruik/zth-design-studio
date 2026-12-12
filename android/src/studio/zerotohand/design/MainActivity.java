@@ -128,6 +128,7 @@ public class MainActivity extends Activity {
         if (path.endsWith(".svg")) return "image/svg+xml";
         if (path.endsWith(".woff2")) return "font/woff2";
         if (path.endsWith(".json")) return "application/json";
+        if (path.endsWith(".zip")) return "application/zip";
         if (path.endsWith(".pdf")) return "application/pdf";
         if (path.endsWith(".webmanifest")) return "application/manifest+json";
         return "text/html";
@@ -140,7 +141,7 @@ public class MainActivity extends Activity {
             try {
                 if (name == null || encoded == null || encoded.length() > 100000000) throw new IOException();
                 final String safe = name.replaceAll("[\\\\/:*?\"<>|]", "-");
-                if (!safe.matches(".*\\.(zthpmsj|png|jpg|svg|pdf)$")) throw new IOException();
+                if (!safe.matches(".*\\.(zthpmsj|png|jpg|svg|pdf|zip)$")) throw new IOException();
                 final byte[] bytes = Base64.decode(encoded, Base64.DEFAULT);
                 runOnUiThread(() -> {
                     if (pending != null) { saved(false); return; }

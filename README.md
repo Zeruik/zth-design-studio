@@ -1,8 +1,10 @@
-# ZTH Design Studio 4.0.1
+# ZTH Design Studio 5.0
 
-> **[4.0.1 已发布](https://github.com/Zeruik/zth-design-studio/releases/tag/v4.0.1)**。本次提供 Windows x64 安装包和离线网页包，未随包发布 Android APK 或 iOS IPA。Windows 安装测试与编辑器保存、重开已验证；不等同于移动实机验收。
->
-> **[4.0.1 is available](https://github.com/Zeruik/zth-design-studio/releases/tag/v4.0.1).** This patch ships a Windows x64 installer and an offline web package, not an Android APK or iOS IPA. Windows installer and editor save/reopen checks passed; mobile hardware was not validated for this release.
+**[下载 5.0](https://github.com/Zeruik/zth-design-studio/releases/tag/v5.0.0)** · [更新记录](RELEASE-NOTES.md)
+
+1. 在「系列海报」输入一次标题、眉题、副标题和时间地点，切换星轨、山海、花序和折光四款矢量插画，试试六组配色。
+2. 同时勾选竖图、方图、横图、手机全屏、A4 或社交封面。文字和图形可继续编辑。已有作品会追加新页，撤销一次即可移除整组新增页面。
+3. 在「总览」里预览、命名和调整页面顺序。演示时用左右方向键或滑动翻页，导出时可选整本 PDF 或按页编号的 PNG 压缩包。保留可编辑图层请另存为 `.zthpmsj`。
 
 **赋形造物工作室 · 离线平面设计器**
 
@@ -61,14 +63,14 @@ An offline graphic editor with editable `.zthpmsj` projects, local history, reus
 
 ## 下载与平台状态
 
-[已发布版本](https://github.com/Zeruik/zth-design-studio/releases) 与当前源码分开管理。以下为 4.0 的交付文件名与验证范围；文件是否已上传或公开，以 GitHub 实际发行元数据为准。
+在 [GitHub Releases](https://github.com/Zeruik/zth-design-studio/releases) 选择对应平台的附件，升级前请导出作品备份。
 
-| 平台 | 4.0 构建目标 | 当前边界 |
+| 平台 | 5.0 构建目标 | 使用说明 |
 |---|---|---|
-| Windows 10/11 x64 | `ZTH-Design-Studio-4.0.0-Setup.exe` | 最终包的新中文空格路径安装、4→4 覆盖安装、正常关闭及用户手动卸载后检查通过 |
-| Android 9+ | `ZTH-Design-Studio-4.0.0-Android.apk` | 沿用持久签名身份的构建流程；未进行实体手机安装与触控测试 |
-| iOS / iPadOS 18+ | Xcode 工程、模拟器构建流程 | 当前没有可直接安装到任意 iPhone 的签名 IPA；真机包需 Apple 团队签名 |
-| 浏览器 | `ZTH-Design-Studio-4.0.0-Web.zip` | 需要 HTTP(S) 静态服务；具体部署版本以页面与部署记录为准 |
+| Windows 10/11 x64 | `ZTH-Design-Studio-5.0.0-Setup.exe` | 运行安装向导，选择安装目录 |
+| Android 9+ | `ZTH-Design-Studio-5.0.0-Android.apk` | 使用原有签名，未进行实体手机验收 |
+| iOS / iPadOS 18+ | `ZTH-Design-Studio-5.0.0-iOS-Simulator.zip` | 仅供 Mac 的 Xcode 模拟器使用，真机需另行签名 |
+| 浏览器 | `ZTH-Design-Studio-5.0.0-Web.zip` | 通过 HTTPS 或本机静态服务器打开 |
 
 [在线版入口](https://zeruik.github.io/zth-design-studio/)：iPhone 可用 Safari 打开后选择“分享 → 添加到主屏幕”。在线部署可能与开发源码版本不同；首次完整加载后可使用离线缓存。这是主屏幕网页应用，不是签名 IPA。
 
