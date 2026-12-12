@@ -55,14 +55,49 @@ if ($Candidate) {
     Confirm-Setup $version $file $parts[0]
 }
 
+function Show-SetupDiagnostics([int]$SetupId) {
+    # Read only the isolated test installer's messages. Never press a dialog button.
+    try {
+        Add-Type -AssemblyName UIAutomationClient
+        $uia=[System.Windows.Automation.AutomationElement]
+        $matchesSetup=[System.Windows.Automation.PropertyCondition]::new($uia::ProcessIdProperty,$SetupId)
+        $windows=$uia::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children,$matchesSetup)
+        foreach ($window in $windows) {
+            Write-Host "Installer window $($window.Current.Name)"
+            $controls=$window.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition)
+            foreach ($control in $controls) {
+                if ($control.Current.Name) {Write-Host "Control $($control.Current.Name)"}
+            }
+        }
+    } catch {Write-Warning "Dialog diagnostics unavailable: $_"}
+    Get-ItemProperty -LiteralPath $uninstallKey -ErrorAction SilentlyContinue | Select-Object DisplayVersion,InstallLocation | Out-Host
+}
 function Invoke-Setup([string]$Executable,[string]$Options) {
     $p=Start-Process -FilePath $Executable -ArgumentList $Options -WindowStyle Hidden -PassThru
-    if (!$p.WaitForExit(150000)) {throw "Installer timed out $Executable"}
+    if (!$p.WaitForExit(65000)) {
+        Show-SetupDiagnostics $p.Id
+        if (!$p.WaitForExit(15000)) {throw "Installer timed out $Executable"}
+    }
     if ($p.ExitCode -ne 0) {throw "Installer failed $Executable with exit $($p.ExitCode)"}
 }
 function Install-Editor([string]$Version,[string]$Destination,[switch]$Upgrade) {
     # NSIS parses /D= as the final unquoted command-line tail, including spaces.
     $options=if ($Upgrade) {'/S'} else {"/S /D=$Destination"}
+    if ($Upgrade) {
+        # The last Chromium helper may still be exiting after the main window closes.
+        $deadline=(Get-Date).AddSeconds(25)
+        do {
+            Start-Sleep -Milliseconds 500
+            try {
+                $file=[IO.File]::Open("$Destination\ZTH Design Studio.exe",'Open','ReadWrite','None')
+                $file.Dispose()
+                break
+            } catch {
+                if ((Get-Date) -ge $deadline) {throw}
+            }
+        } while ($true)
+        Start-Sleep -Seconds 2
+    }
     Invoke-Setup $setup[$Version] $options
     $metadata=Get-ItemProperty -LiteralPath $uninstallKey
     $expectedExe=Join-Path $Destination 'ZTH Design Studio.exe'
