@@ -1,0 +1,67 @@
+name: Unix desktop packages
+on:
+  push:
+    branches: ['release/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: Linux, arch: x64, runner: ubuntu-22.04 }
+          - { system: Linux, arch: arm64, runner: ubuntu-22.04-arm }
+          - { system: macOS, arch: x64, runner: macos-15-intel }
+          - { system: macOS, arch: arm64, runner: macos-15 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/package-unix.cjs ${{ matrix.arch }}
+      - name: Verify archive hashes
+        run: cd release/unix && shasum -a 256 -c *.sha256
+      - name: Test isolated DEB installation, portable restart and removal
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          dest=$(mktemp -d)
+          db="$dest/var/lib/dpkg"
+          mkdir -p "$db"/{updates,info,parts,triggers}
+          touch "$db/status" "$db/available"
+          # Only the new disposable database is empty. Actual host dependencies are validated via ldd and native launch.
+          dpkg --root="$dest" --force-not-root --force-depends -i release/unix/*.deb
+          test -f "$dest/usr/share/applications/zth-design-studio.desktop"
+          grep -F '*.zthpmsj' "$dest/usr/share/mime/packages/zth-design-studio.xml"
+          portable=$(mktemp -d)
+          tar -xzf release/unix/*.tar.gz -C "$portable"
+          "$portable/zth-design-studio/AppRun" --check
+          xvfb-run -a node scripts/smoke-unix.cjs "$dest/opt/zth-design-studio/AppRun" "$portable/zth-design-studio/AppRun"
+          dpkg --root="$dest" --force-not-root --purge zth-design-studio
+          test ! -e "$dest/opt/zth-design-studio/AppRun"
+          test ! -e "$dest/usr/share/applications/zth-design-studio.desktop"
+          test ! -e "$dest/usr/share/mime/packages/zth-design-studio.xml"
+      - name: Verify extracted Mac app and persistence across launches
+        if: runner.os == 'macOS'
+        run: |
+          dest=$(mktemp -d)
+          ditto -x -k release/unix/*.zip "$dest"
+          codesign --verify --deep --strict "$dest/ZTH Design Studio.app"
+          node scripts/smoke-unix.cjs "$dest/ZTH Design Studio.app/Contents/MacOS/ZTH Design Studio"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: unix-${{ matrix.system }}-${{ matrix.arch }}-${{ github.sha }}
+          path: release/unix/*
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 3

@@ -13,18 +13,19 @@ Var ExpectedTarget
 Var ShortcutWarning
 Var CleanupFailed
 Var InstallStep
+Var LockRetries
 
 !macro RejectReparse DIRECTORY
  System::Call 'kernel32::GetFileAttributesW(w "${DIRECTORY}") i.r8'
  ${If} $8 != -1
   IntOp $9 $8 & 0x10
   ${If} $9 == 0
-   MessageBox MB_ICONSTOP "安装路径中有同名文件，请选择文件夹。$\r$\nThe installation path contains a file, not a folder."
+   MessageBox MB_ICONSTOP "安装路径中有同名文件，请选择文件夹。$\r$\nThe installation path contains a file, not a folder." /SD IDOK
    Abort
   ${EndIf}
   IntOp $9 $8 & 0x400
   ${If} $9 != 0
-   MessageBox MB_ICONSTOP "安装目录包含链接或联接点，请选择真实的本地文件夹。$\r$\nLinked folders are not supported: ${DIRECTORY}"
+   MessageBox MB_ICONSTOP "安装目录包含链接或联接点，请选择真实的本地文件夹。$\r$\nLinked folders are not supported: ${DIRECTORY}" /SD IDOK
    Abort
   ${EndIf}
  ${EndIf}
@@ -143,15 +144,26 @@ Function ${PREFIX}CheckPath
  !include "validate-directories.nsh"
  Return
  unsafe_path:
- MessageBox MB_ICONSTOP "请选择专用的本地应用文件夹（不超过 220 字符）。不能直接安装到磁盘根目录、系统目录或个人文件夹根目录。$\r$\nChoose a dedicated local application folder outside system locations."
+ MessageBox MB_ICONSTOP "请选择专用的本地应用文件夹（不超过 220 字符）。不能直接安装到磁盘根目录、系统目录或个人文件夹根目录。$\r$\nChoose a dedicated local application folder outside system locations." /SD IDOK
  Abort
 FunctionEnd
 Function ${PREFIX}CheckNotRunning
  IfFileExists "$INSTDIR\ZTH Design Studio.exe" 0 process_check_done
  process_check_retry:
+ ; Chromium helpers can retain a mapping briefly after the last window exits.
+ ; Keep the exclusive-access check for both installers and uninstallers.
+ StrCpy $LockRetries 30
+ process_check_probe:
  System::Call 'kernel32::CreateFileW(w "$INSTDIR\ZTH Design Studio.exe", i 0xC0000000, i 0, p 0, i 3, i 0, p 0) p.r0'
  ${If} $0 == -1
-  MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "请先保存作品并退出 ZTH Design Studio，再点“重试”。若已经退出，请检查目录是否可写。程序不会被强制结束。$\r$\nSave your work and close ZTH Design Studio, then retry." IDRETRY process_check_retry
+  IntCmp $LockRetries 0 process_check_prompt process_check_prompt
+  IntOp $LockRetries $LockRetries - 1
+  Sleep 200
+  Goto process_check_probe
+  process_check_prompt:
+  MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "请先保存作品并退出 ZTH Design Studio，再点“重试”。若已经退出，请检查目录是否可写。程序不会被强制结束。$\r$\nSave your work and close ZTH Design Studio, then retry." /SD IDCANCEL IDRETRY process_check_retry
+  IfSilent 0 +2
+  SetErrorLevel 32
   Abort
  ${EndIf}
  System::Call 'kernel32::CloseHandle(p r0)'
@@ -162,7 +174,7 @@ Function ${PREFIX}AcquireSetupMutex
  Pop $0
  Pop $SetupMutex
  ${If} $0 == 183
-  MessageBox MB_ICONSTOP "另一个 ZTH 安装或卸载程序正在运行。请先关闭它。$\r$\nAnother ZTH setup process is running."
+  MessageBox MB_ICONSTOP "另一个 ZTH 安装或卸载程序正在运行。请先关闭它。$\r$\nAnother ZTH setup process is running." /SD IDOK
   Abort
  ${EndIf}
 FunctionEnd
@@ -201,7 +213,7 @@ Function CheckInstallFolder
   IfFileExists "$OldInstallDir\ZTH Design Studio.exe" 0 no_registered_install
   GetFullPathName $OldInstallDir "$OldInstallDir"
   ${If} $OldInstallDir != $INSTDIR
-   MessageBox MB_ICONSTOP "现有安装位于：$OldInstallDir$\r$\n升级请沿用原位置。需要更换位置时，请先卸载原程序；作品不会被卸载删除。$\r$\nUpgrade in the existing location, or uninstall before choosing a new folder."
+   MessageBox MB_ICONSTOP "现有安装位于：$OldInstallDir$\r$\n升级请沿用原位置。需要更换位置时，请先卸载原程序；作品不会被卸载删除。$\r$\nUpgrade in the existing location, or uninstall before choosing a new folder." /SD IDOK
    Abort
   ${EndIf}
  ${EndIf}
@@ -236,7 +248,7 @@ Function CheckInstallFolder
  IfFileExists "$INSTDIR\Uninstall.exe" 0 foreign_folder
  Goto test_write
  foreign_folder:
- MessageBox MB_ICONSTOP "文件夹已有其他文件，且不是已登记的 ZTH 安装。请选择空文件夹或现有 ZTH 安装位置。$\r$\nChoose an empty folder or the recognized ZTH installation."
+ MessageBox MB_ICONSTOP "文件夹已有其他文件，且不是已登记的 ZTH 安装。请选择空文件夹或现有 ZTH 安装位置。$\r$\nChoose an empty folder or the recognized ZTH installation." /SD IDOK
  Abort
  test_write:
  StrCpy $ProbeParent $INSTDIR
@@ -257,7 +269,7 @@ Function CheckInstallFolder
  Call CheckNotRunning
  Return
  probe_failed:
- MessageBox MB_ICONSTOP "所选目录不可写，请选择当前用户可写的文件夹。$\r$\nThis location is not writable by the current user."
+ MessageBox MB_ICONSTOP "所选目录不可写，请选择当前用户可写的文件夹。$\r$\nThis location is not writable by the current user." /SD IDOK
  Abort
 FunctionEnd
 Function DirectoryLeave
@@ -288,7 +300,7 @@ Function RollbackFiles
  !include "rollback-files.nsh"
  StrCpy $ChangedCount 0
  ${If} $RollbackFailed == 1
-  MessageBox MB_ICONSTOP "部分旧文件无法自动恢复。请保留此备份目录：$BackupDir$\r$\nRollback needs manual recovery; keep the backup folder above."
+  MessageBox MB_ICONSTOP "部分旧文件无法自动恢复。请保留此备份目录：$BackupDir$\r$\nRollback needs manual recovery; keep the backup folder above." /SD IDOK
  ${EndIf}
 FunctionEnd
 Function CreateOwnedShortcut

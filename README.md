@@ -1,6 +1,8 @@
-# ZTH Design Studio 5.0
+# ZTH Design Studio 5.1
 
-**[下载 5.0](https://github.com/Zeruik/zth-design-studio/releases/tag/v5.0.0)** · [更新记录](RELEASE-NOTES.md)
+**[下载 5.1](https://github.com/Zeruik/zth-design-studio/releases/tag/v5.1.0)** · [更新记录](RELEASE-NOTES.md)
+
+**5.1 新增跨页替换和选页导出**。打开「总览 → 替换文案」或按 Ctrl+Shift+H（Mac 使用 Command），输入原文和新文案，勾选需要修改的页面，检查前后效果后再应用。整批修改支持一次撤销。自动跳过隐藏、锁定和带局部样式的文字。导出页码留空会包含全稿，输入 `3,1-2` 可以把第 3 页放在最前面。
 
 1. 在「系列海报」输入一次标题、眉题、副标题和时间地点，切换星轨、山海、花序和折光四款矢量插画，试试六组配色。
 2. 同时勾选竖图、方图、横图、手机全屏、A4 或社交封面。文字和图形可继续编辑。已有作品会追加新页，撤销一次即可移除整组新增页面。
@@ -67,10 +69,12 @@ An offline graphic editor with editable `.zthpmsj` projects, local history, reus
 
 | 平台 | 5.0 构建目标 | 使用说明 |
 |---|---|---|
-| Windows 10/11 x64 | `ZTH-Design-Studio-5.0.0-Setup.exe` | 运行安装向导，选择安装目录 |
-| Android 9+ | `ZTH-Design-Studio-5.0.0-Android.apk` | 使用原有签名，未进行实体手机验收 |
-| iOS / iPadOS 18+ | `ZTH-Design-Studio-5.0.0-iOS-Simulator.zip` | 仅供 Mac 的 Xcode 模拟器使用，真机需另行签名 |
-| 浏览器 | `ZTH-Design-Studio-5.0.0-Web.zip` | 通过 HTTPS 或本机静态服务器打开 |
+| Windows 10/11 x64 | `ZTH-Design-Studio-5.1.0-Setup.exe` | 运行安装向导，选择安装目录 |
+| macOS | macOS-x64 / macOS-arm64 ZIP | Intel 与 Apple 芯片，临时签名，未公证 |
+| Linux 桌面 | Linux-x64 / Linux-arm64 DEB 与 tar.gz | [安装、自检、银河麒麟和统信 UOS 适配边界](docs/UNIX.md) |
+| Android 9+ | `ZTH-Design-Studio-5.1.0-Android.apk` | 使用原有签名，未进行实体手机验收 |
+| iOS / iPadOS 18+ | `ZTH-Design-Studio-5.1.0-iOS-Simulator.zip` | 仅供 Mac 的 Xcode 模拟器使用，真机需另行签名 |
+| 浏览器 | `ZTH-Design-Studio-5.1.0-Web.zip` | 通过 HTTPS 或本机静态服务器打开 |
 
 [在线版入口](https://zeruik.github.io/zth-design-studio/)：iPhone 可用 Safari 打开后选择“分享 → 添加到主屏幕”。在线部署可能与开发源码版本不同；首次完整加载后可使用离线缓存。这是主屏幕网页应用，不是签名 IPA。
 

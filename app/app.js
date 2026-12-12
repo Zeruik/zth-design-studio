@@ -37,7 +37,7 @@ function scheduleAutosave(){
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),3500);}
 function snapshot(){return {width,height,canvas:canvas.toObject()};}
 function currentIntoPages(){pages[pageIndex]={...snapshot(),name:pages[pageIndex]?.name||'页面 '+(pageIndex+1)};}
-function project(){currentIntoPages();return {format:'zthpmsj',schema:1,appVersion:'5.0.0',workId,name:$('projectName').value,fonts:window.ZTH_FONTS?ZTH_FONTS.collectUsed(pages):(portableFont?[{family:'ZTH Sans',src:portableFont}]:[]),pages,activePage:pageIndex,savedAt:new Date().toISOString()};}
+function project(){currentIntoPages();return {format:'zthpmsj',schema:1,appVersion:'5.1.0',workId,name:$('projectName').value,fonts:window.ZTH_FONTS?ZTH_FONTS.collectUsed(pages):(portableFont?[{family:'ZTH Sans',src:portableFont}]:[]),pages,activePage:pageIndex,savedAt:new Date().toISOString()};}
 // History stores the whole document, with shared image payloads kept only once.
 const HISTORY_LIMIT=50,HISTORY_BYTES=48*1024*1024,historyListeners=new Set(),historyAssets=new Map(),historyAssetValues=new Map(),objectKeys=new WeakMap();
 let historyMeta=[],assetSequence=0,objectSequence=0,mergeBoundary=0,operationTail=Promise.resolve(),operationCount=0,documentEpoch=0,canvasGeneration=0;
@@ -238,7 +238,7 @@ async function newBlank(force=false){
  if((editingBlocked()&&!force)||busy)return false;const alreadySwitching=switching;switching=true;
  try{
   if(!force&&!await confirmSwitch())return false;
-  await loadProject({format:'zthpmsj',schema:1,appVersion:'5.0.0',workId:crypto.randomUUID(),name:'未命名作品',fonts:[],activePage:0,pages:[{width:1080,height:1440,canvas:{objects:[],background:'#ffffff'}}]},{label:'新建空白作品'});
+  await loadProject({format:'zthpmsj',schema:1,appVersion:'5.1.0',workId:crypto.randomUUID(),name:'未命名作品',fonts:[],activePage:0,pages:[{width:1080,height:1440,canvas:{objects:[],background:'#ffffff'}}]},{label:'新建空白作品'});
   await window.ZTH_WORKS?.save();document.body.classList.remove('show-library','show-properties');return true;
  }finally{switching=alreadySwitching;notifyHistory();}
 }
@@ -328,6 +328,78 @@ document.addEventListener('keydown',e=>{
  else if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)&&selected()){e.preventDefault();changeObject(o=>{let d=e.shiftKey?10:1;o.set({left:o.left+(e.key==='ArrowLeft'?-d:e.key==='ArrowRight'?d:0),top:o.top+(e.key==='ArrowUp'?-d:e.key==='ArrowDown'?d:0)});});}
 });
 
+// Measure replacements in local coordinates so transforms, including groups, stay intact.
+function fitReplacement(obj,text){
+ const next={...obj,text};
+ if(!text||![obj.fontSize,obj.width,obj.height].every(n=>Number.isFinite(n)&&n>0))return next;
+ const options={};
+ for(const key of ['fontSize','fontFamily','fontStyle','fontWeight','lineHeight','charSpacing','splitByGrapheme','width']){
+  if(obj[key]!==undefined)options[key]=obj[key];
+ }
+ const Shape=String(obj.type).toLowerCase()==='textbox'?F.Textbox:F.FabricText;
+ const probe=new Shape(text,options);
+ try{
+  for(let n=0;n<40&&(probe.width>obj.width+1||probe.height>obj.height+1);n++){
+   const size=Math.max(6,probe.fontSize*.9);
+   if(size>=probe.fontSize)break;
+   probe.set({fontSize:size,width:obj.width});probe.initDimensions();
+  }
+  if(probe.width>obj.width+1||probe.height>obj.height+1)return null;
+  return {...next,fontSize:probe.fontSize,height:probe.height,width:probe.width};
+ }finally{probe.dispose();}
+}
+function previewText(find,replacement){
+ if(editingBlocked())throw Error('请等待编辑完成');
+ if(typeof find!=='string'||!find||typeof replacement!=='string')throw Error('请输入查找内容');
+ if(find.length>256||replacement.length>512)throw Error('请缩短查找或替换内容');
+ const epoch=documentEpoch,revision=history[historyIndex],active=pageIndex;
+ const rows=[],edits=new Map();
+ let total=0,skipped=0,tooLong=0;
+ currentIntoPages();
+ for(const [index,page] of pages.entries()){
+  const changes=[];
+  let count=0;
+  function rewrite(o){
+   if(!o)return o;
+   const protectedLayer=o.locked||o.visible===false;
+   if(String(o.type).toLowerCase()==='group'&&Array.isArray(o.objects)){
+    if(protectedLayer)return o;
+    const before=changes.length,objects=o.objects.map(rewrite);
+    return before===changes.length?o:{...o,objects};
+   }
+   if(!['text','i-text','textbox'].includes(String(o.type).toLowerCase())||typeof o.text!=='string')return o;
+   const at=o.text.indexOf(find);
+   if(at<0)return o;
+   if(protectedLayer||o.editable===false||Object.keys(o.styles||{}).length){skipped++;return o;}
+   if(o.text.length>10000){tooLong++;return o;}
+   const pieces=o.text.split(find),hits=pieces.length-1;
+   if(o.text.length+(replacement.length-find.length)*hits>10000){tooLong++;return o;}
+   const text=pieces.join(replacement),result=fitReplacement(o,text);
+   if(!result){tooLong++;return o;}
+   count+=hits;
+   changes.push({before:o.text,after:text,at,shrunk:result.fontSize<o.fontSize});
+   return result;
+  }
+  const objects=page.canvas.objects.map(rewrite);
+  if(!count)continue;
+  edits.set(index,{...page,canvas:{...page.canvas,objects}});
+  rows.push({index,name:page.name||'页面 '+(index+1),count,changes});
+  total+=count;
+ }
+ async function apply(indices=edits.keys()){
+  const chosen=new Set(indices);
+  if(find===replacement||!rows.some(row=>chosen.has(row.index)))return false;
+  if(editingBlocked()||epoch!==documentEpoch||revision!==history[historyIndex]||active!==pageIndex)throw Error('作品已变更，请重新预览');
+  return runCanvasOperation(async()=>{
+   const next=pages.map((page,i)=>chosen.has(i)&&edits.has(i)?edits.get(i):page);
+   ZTH_ALGORITHMS.validateProject({format:'zthpmsj',schema:1,pages:next});
+   // Decode before committing any page. A failed load must also re-arm pending autosave.
+   if(next[pageIndex]!==pages[pageIndex])await hydrate(next[pageIndex]);
+   pages=next;changed('批量替换文案');return true;
+  },epoch).catch(error=>{if(epoch===documentEpoch)scheduleAutosave();throw error;});
+ }
+ return {rows,total,skipped,tooLong,apply,getPage:(i,before=false)=>before?pages[i]:edits.get(i)};
+}
 // A generated series is one edit. Preserve any page with user content or a custom background.
 function canUseBlank(){
  return pages.length===1&&!canvas.getObjects().length&&canvas.backgroundColor==='#ffffff'&&
@@ -385,7 +457,7 @@ function renderPages(){let el=$('pages');el.replaceChildren();pages.forEach((p,i
 window.ZTH_EDITOR={loadProject,applyTemplate,newBlank,canEdit,add,changeObject,syncProps,cancelAutosave,canvas,sceneObject,insertImage,download,toast,dbGet,dbPut,dbAtomic,openTab,getProject:project,getSize:()=>({width,height}),addImportedPage:addPage,changed,importFile,
  undo,redo,goToHistory,getHistory,subscribeHistory,whenIdle:()=>operationTail,hasPendingOperations:()=>operationCount>0,isBusy:editingBlocked,breakHistoryMerge,getPages,switchPage,addPage,deletePage,duplicatePage,renamePage,resizeCanvas,setBackground,getSelectionOverflow,fitSelectionToCanvas,setLayerMultiSelect,getLayerMultiSelect,remove,duplicate,groupSelection,ungroupSelection};
 window.ZTHAndroidSaved=ok=>toast(ok?'文件已保存到所选位置':'保存已取消或失败');
-Object.assign(window.ZTH_EDITOR,{movePage,insertSeries,canUseBlank});
+Object.assign(window.ZTH_EDITOR,{movePage,insertSeries,canUseBlank,previewText});
 async function init(){
  // app.js exposes ZTH_EDITOR before later classic/module scripts register their
  // extensions. Cached file:// fonts may resolve while the HTML parser is still

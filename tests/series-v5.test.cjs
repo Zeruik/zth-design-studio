@@ -30,6 +30,13 @@ test('every series composition reopens with editable text inside the output boun
  }
 });
 
+test('batch export preserves requested order, deduplicates and rejects invalid ranges',()=>{
+ const {pageSelection}=require('../app/algorithms.js');
+ assert.deepEqual(pageSelection('',3),[0,1,2]);
+ assert.deepEqual(pageSelection('4，1-2、2, 3–4',4),[3,0,1,2]);
+ for(const bad of ['0','3-2','6','1,','-1','1-99999999999999999','1.5'])assert.throws(()=>pageSelection(bad,5));
+});
+
 test('only the built-in fit-content group layout is allowed in saved series',()=>{
  const page=P.build(F);
  const group=page.canvas.objects.find(o=>o.type.toLowerCase()==='group');

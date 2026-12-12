@@ -4,7 +4,7 @@ Unicode true
 !include "WinVer.nsh"
 !include "x64.nsh"
 !ifndef APP_VERSION
- !define APP_VERSION "5.0.0"
+ !define APP_VERSION "5.1.0"
 !endif
 !ifndef APP_SIZE_KB
  !define APP_SIZE_KB 400000
@@ -56,12 +56,12 @@ Function .onInit
  StrCpy $ShortcutWarning 0
  Call AcquireSetupMutex
  ${IfNot} ${RunningX64}
-  MessageBox MB_ICONSTOP "ZTH Design Studio requires 64-bit Windows. / 需要 64 位 Windows。"
+  MessageBox MB_ICONSTOP "ZTH Design Studio requires 64-bit Windows. / 需要 64 位 Windows。" /SD IDOK
   Abort
  ${EndIf}
  !insertmacro MUI_LANGDLL_DISPLAY
  ${IfNot} ${AtLeastWin10}
-  MessageBox MB_ICONSTOP "ZTH Design Studio requires Windows 10 or later. / 需要 Windows 10 或更新版本。"
+  MessageBox MB_ICONSTOP "ZTH Design Studio requires Windows 10 or later. / 需要 Windows 10 或更新版本。" /SD IDOK
   Abort
  ${EndIf}
 FunctionEnd
@@ -86,7 +86,7 @@ Function un.onInit
  ReadINIStr $1 "$INSTDIR\zth-install.ini" "ZTH" "InstallDir"
  ${If} $0 != 'studio.zerotohand.design'
  ${OrIf} $1 != $INSTDIR
-  MessageBox MB_ICONSTOP "无法确认这个目录属于本安装，未删除任何内容。$\r$\nInstallation ownership could not be verified."
+  MessageBox MB_ICONSTOP "无法确认这个目录属于本安装，未删除任何内容。$\r$\nInstallation ownership could not be verified." /SD IDOK
   Abort
  ${EndIf}
  Call un.CheckNotRunning
@@ -158,7 +158,7 @@ Section "ZTH Design Studio"
  IfErrors integration_failed
  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
  ${If} $ShortcutWarning == 1
-  MessageBox MB_ICONINFORMATION "已有指向其他程序的同名快捷方式已保留。可从安装文件夹启动本软件。$\r$\nExisting unrelated shortcuts were preserved."
+  MessageBox MB_ICONINFORMATION "已有指向其他程序的同名快捷方式已保留。可从安装文件夹启动本软件。$\r$\nExisting unrelated shortcuts were preserved." /SD IDOK
  ${EndIf}
  Goto install_done
  install_rollback:
@@ -166,11 +166,11 @@ Section "ZTH Design Studio"
  install_failed:
  DetailPrint "失败阶段 / Failed step: $InstallStep"
  Call CleanupStaging
- MessageBox MB_ICONSTOP "安装没有完成。失败阶段：$InstallStep$\r$\n旧程序文件已尝试恢复。请检查剩余空间、目录权限，并退出正在运行的程序后重试。你的作品未被删除。$\r$\nInstallation failed; previous program files were restored where possible."
+ MessageBox MB_ICONSTOP "安装没有完成。失败阶段：$InstallStep$\r$\n旧程序文件已尝试恢复。请检查剩余空间、目录权限，并退出正在运行的程序后重试。你的作品未被删除。$\r$\nInstallation failed; previous program files were restored where possible." /SD IDOK
  SetErrorLevel 1
  Abort
  integration_failed:
- MessageBox MB_ICONSTOP "程序文件已安装，但快捷方式或系统登记未完成。请检查权限后重新运行安装器。$\r$\nFiles were installed, but shortcuts or registration failed."
+ MessageBox MB_ICONSTOP "程序文件已安装，但快捷方式或系统登记未完成。请检查权限后重新运行安装器。$\r$\nFiles were installed, but shortcuts or registration failed." /SD IDOK
  SetErrorLevel 1
  Abort
  install_done:
@@ -248,7 +248,7 @@ Section "Uninstall"
  RMDir "$INSTDIR"
  Goto uninstall_done
  uninstall_failed:
- MessageBox MB_ICONSTOP "部分文件、快捷方式或注册信息未能清理。请退出 ZTH 并检查权限后重试。作品及卸载程序已保留。$\r$\nCleanup was incomplete. The uninstaller and your designs were retained; check permissions and retry."
+ MessageBox MB_ICONSTOP "部分文件、快捷方式或注册信息未能清理。请退出 ZTH 并检查权限后重试。作品及卸载程序已保留。$\r$\nCleanup was incomplete. The uninstaller and your designs were retained; check permissions and retry." /SD IDOK
  SetErrorLevel 1
  Abort
  uninstall_done:

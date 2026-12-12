@@ -17,7 +17,7 @@ function start(){
  const navIcons={templates:'LayoutTemplate',text:'Type',elements:'Shapes',brand:'Hexagon',uploads:'Upload',smart:'Sparkles'};
  document.querySelectorAll('nav [data-tab]').forEach(b=>{b.querySelector('span')?.replaceChildren(icon(navIcons[b.dataset.tab],21));});
  $('settingsBtn').querySelector('span').replaceChildren(icon('Settings2',21));
- document.querySelector('.wordmark small').textContent='本地创作工作台 · 5.0';
+ document.querySelector('.wordmark small').textContent='本地创作工作台 · 5.1';
  replaceButton('newDraftBtn','Plus','新建');replaceButton('worksBtn','FolderOpen','作品');replaceButton('exportBtn','Download','导出');
  replaceButton('undoBtn','Undo2','撤销');replaceButton('redoBtn','Redo2','重做');replaceButton('duplicateBtn','Copy','复制');replaceButton('deleteBtn','Trash2','删除');replaceButton('groupBtn','Group','组合');replaceButton('ungroupBtn','Ungroup','拆分');
  replaceButton('propertiesBtn','SlidersHorizontal','属性');replaceButton('selectionMore','SlidersHorizontal','更多');

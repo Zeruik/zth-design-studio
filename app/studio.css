@@ -66,11 +66,31 @@
 .st-showbar{padding:14px;gap:22px}
 #studioShow button{color:white;background:#262632;border-color:#383841}
 .st-screen{touch-action:pan-y}
-.st-bulk{display:flex;gap:8px;border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+.st-range{display:flex;gap:10px;align-items:center;font-size:12px;border-top:1px solid var(--line);padding-top:12px;margin:12px 0 6px}
+.st-range input{flex:1;min-width:0;width:140px;padding:8px;font-size:12px}
+.st-bulk{display:flex;gap:8px}
+#exportDialog{max-height:88dvh;overflow:auto}
 .st-bulk button{flex:1;padding:8px 3px;font-size:11px}
 .st-status{margin-top:6px}
+.studio-v4 .st-open-replace{margin-left:auto;padding:7px 13px;font-size:12px;color:var(--purple)}
+.studio-v4 #studioReplace{height:min(700px,94dvh)}
+.studio-v4 .v4-menu{max-height:calc(100dvh - 90px - var(--safe-top) - var(--safe-bottom));overflow:auto}
+.st-find{display:grid;grid-template-rows:auto auto auto minmax(80px,1fr) auto;min-height:0;padding:18px;gap:10px;border-left:1px solid var(--line);overflow:auto;font-size:13px}
+.st-find>input{width:100%;padding:10px;color:inherit;border:1px solid var(--line)}
+.st-find>small{color:var(--muted);line-height:1.5}
+.st-results{overflow:auto;overscroll-behavior:contain;padding:2px}
+.st-hit{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.st-hit input{flex:none;accent-color:var(--purple);width:18px;height:18px;cursor:pointer}
+.studio-v4 .st-hit button{display:grid;flex:1;min-width:0;text-align:left;padding:11px;gap:6px;font-size:12px}
+.st-hit strong,.st-hit span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-hit span{font-size:12px;font-weight:400;color:var(--muted)}
+.st-hit ins{color:var(--purple);text-decoration:none;font-weight:600}
+#studioReplace .st-frame{color:var(--muted);font-size:13px}
+#studioReplace .st-meta[hidden]{display:none}
+#studioReplace .st-meta button{min-width:72px}
 @media(max-width:1140px){.studio-v4 .st-launch{font-size:0;gap:0}.studio-v4 .st-launch svg{width:18px}}
 @media(max-width:740px),(max-height:540px){
+ .studio-v4 #studioReplace{height:100dvh}.st-find{padding:10px 14px;gap:6px}.st-find>input{font-size:16px}
  .studio-v4 .studio-modal{width:100%;height:100dvh;padding:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);border:0;border-radius:0}
  .st-foot,.st-head{min-height:45px;padding:7px 12px}
  .st-head{font-size:14px}.st-controls{padding:10px 14px 18px}

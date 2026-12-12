@@ -45,6 +45,15 @@ async function requestClose(){
  }finally{closePending=false;}
 }
 app.setName('ZTH-平面设计器');
+// Finder delivers a document via open-file, including before the first window is ready.
+if(process.platform==='darwin'){
+ app.on('open-file',(event,file)=>{
+  event.preventDefault();
+  if(!/\.zthpmsj$/i.test(file))return;
+  if(win&&!win.isDestroyed()){if(win.isMinimized())win.restore();win.focus();}
+  openProject(file);
+ });
+}
 const explicitProfile=require('./profile-directory.cjs').profileDirectory();
 if(explicitProfile){app.setPath('userData',explicitProfile);app.setPath('sessionData',path.join(explicitProfile,'browser'));app.setPath('logs',path.join(explicitProfile,'logs'));app.setPath('crashDumps',path.join(explicitProfile,'crash'));}
 if(!app.requestSingleInstanceLock()){app.quit();}else{

@@ -28,6 +28,14 @@ jobs:
           mkdir -p release
           version=$(node -p "require('./package.json').version")
           ditto -c -k --sequesterRsrc --keepParent ios/build/Build/Products/Release-iphonesimulator/ZTHDesignStudio.app release/ZTH-Design-Studio-"$version"-iOS-Simulator.zip
+          git archive --format=tar HEAD ios LICENSE THIRD-PARTY.md docs/PRIVACY.txt docs/TERMS.txt > "$RUNNER_TEMP/ios-src.tar"
+          source_dir=$(mktemp -d)
+          tar -xf "$RUNNER_TEMP/ios-src.tar" -C "$source_dir"
+          cp -R ios/ZTHDesignStudio/App "$source_dir/ios/ZTHDesignStudio/"
+          diff -qr app "$source_dir/ios/ZTHDesignStudio/App"
+          diff -qr app ios/build/Build/Products/Release-iphonesimulator/ZTHDesignStudio.app/App
+          (cd "$source_dir" && zip -qr "$GITHUB_WORKSPACE/release/ZTH-Design-Studio-$version-iOS-Source.zip" ios LICENSE THIRD-PARTY.md docs)
+          (cd release && for file in *iOS-*.zip; do shasum -a 256 "$file" > "$file.sha256"; done)
       - name: Launch on an iPhone simulator
         run: |
           set -o pipefail
@@ -35,7 +43,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ZTH-Design-Studio-iOS-Simulator-${{ github.sha }}
-          path: release/*iOS-Simulator.zip
+          path: release/*iOS-*.zip*
       - uses: actions/upload-artifact@v4
         if: always()
         with:

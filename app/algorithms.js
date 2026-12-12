@@ -26,6 +26,20 @@ function validateFonts(fonts){
  }
  return fonts;
 }
+// Return unique zero-based pages in the order requested, without silently dropping invalid ranges.
+function pageSelection(value,count){
+ const raw=value.trim();
+ if(!raw)return Array.from({length:count},(_,i)=>i);
+ const result=new Set();
+ for(const item of raw.split(/[,，、]/)){
+  const m=item.trim().match(/^(\d+)(?:\s*[-–—]\s*(\d+))?$/);
+  if(!m)throw Error('请输入页码，例如 1-3, 5');
+  const start=Number(m[1]),end=Number(m[2]||m[1]);
+  if(start<1||end>count||end<start)throw Error('请按从小到大的范围填写 1 至 '+count+' 页');
+  for(let i=start;i<=end;i++)result.add(i-1);
+ }
+ return [...result];
+}
 function validateProject(doc){
  if(!doc||doc.format!=='zthpmsj'||doc.schema!==1)throw Error('不支持的工程格式或版本，请使用兼容版本打开。');
  if(!Array.isArray(doc.pages)||doc.pages.length<1||doc.pages.length>30)throw Error('工程需包含 1–30 页。');
@@ -53,5 +67,5 @@ function autoLayout(items,w,h,variant=0){
  // Decorative objects are intentionally untouched; this prevents grids and flourishes becoming content.
  return result;
 }
-root.ZTH_ALGORITHMS={removeColor,validateProject,validateFonts,FONT_FAMILIES,autoLayout};if(typeof module!=='undefined')module.exports=root.ZTH_ALGORITHMS;
+root.ZTH_ALGORITHMS={removeColor,validateProject,validateFonts,FONT_FAMILIES,autoLayout,pageSelection};if(typeof module!=='undefined')module.exports=root.ZTH_ALGORITHMS;
 })(typeof window==='undefined'?globalThis:window);

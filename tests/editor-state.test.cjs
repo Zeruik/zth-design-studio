@@ -119,6 +119,63 @@ test('series generation, active page reorder and undo round-trip as atomic edits
  await e.undo();assert.equal(names(),'ABC');
 });
 
+test('literal multi-page replacement previews without mutating and commits as one undoable edit',async()=>{
+ const f=fixture({realObjects:true}),e=f.editor,P=require('../app/poster-engine.js');
+ f.context.ZTH_ALGORITHMS.validateProject=require('../app/algorithms.js').validateProject;
+ await e.newBlank(true);
+ await e.insertSeries([0,1,2].map(format=>P.build(f.runtime,{format})));
+ const title=p=>p.canvas.objects.find(o=>o.role==='title');
+ const titles=()=>Array.from(e.getProject().pages,p=>title(p).text);
+ const original=titles(),prev=e.getHistory().index;
+ const plan=e.previewText('星际回声','设计周 · 科技与自然');
+ assert.equal(plan.total,3);
+ assert.equal(plan.rows.length,3);
+ assert.ok(title(plan.getPage(0)).height<=title(plan.getPage(0,true)).height+1);
+ assert.deepEqual(titles(),original);
+ assert.equal(await plan.apply([0,2]),true);
+ assert.equal(e.getHistory().index,prev+1);
+ const modified=['设计周 · 科技与自然','星际回声','设计周 · 科技与自然'];
+ assert.deepEqual(titles(),modified);
+ await assert.rejects(plan.apply(),/作品已变更/);
+ await e.undo();assert.deepEqual(titles(),original);
+ await e.redo();assert.deepEqual(titles(),modified);
+});
+
+test('replacement protects locked, hidden, styled and non-text objects and handles literal metacharacters',async()=>{
+ const f=fixture(),e=f.editor;
+ const load=f.canvas.loadFromJSON.bind(f.canvas);
+ f.canvas.loadFromJSON=async data=>{
+  await load(data);
+  for(const o of f.canvas.objects)if(o.locked)o.set=()=>{};
+ };
+ await e.newBlank(true);
+ const copy={type:'Textbox',text:'[1][1]'};
+ const group={type:'Group',objects:[copy]};
+ const objects=[copy,group,{...group,locked:true},{...copy,locked:true},{...copy,visible:false},
+  {...copy,styles:[{start:0,end:1,style:{fill:'red'}}]},{type:'image',text:'[1]'}];
+ await e.insertSeries([{width:600,height:600,canvas:{objects,background:'#ffffff'}}]);
+ const plan=e.previewText('[1]','$&');
+ assert.equal(plan.total,4);
+ assert.equal(await plan.apply(),true);
+ const result=e.getProject().pages[0].canvas.objects;
+ assert.equal(result[0].text,'$&$&');assert.equal(result[1].objects[0].text,'$&$&');
+ assert.equal(result[2].objects[0].text,'[1][1]');
+ assert.equal(result.slice(3).map(o=>o.text).join(' '),'[1][1] [1][1] [1][1] [1]');
+ assert.throws(()=>e.previewText('','noop'),/查找内容/);
+ assert.equal(await e.previewText('$&','$&').apply(),false);
+});
+
+test('failed replacement leaves all original pages and history intact',async()=>{
+ const f=fixture(),e=f.editor;await e.newBlank(true);
+ const page={width:600,height:600,canvas:{objects:[{type:'Textbox',text:'活动日期'}],background:'#ffffff'}};
+ await e.insertSeries([page,page]);
+ const original=JSON.stringify(e.getProject().pages),prev=e.getHistory().index;
+ f.failLoad(Error('decode failed'));
+ await assert.rejects(e.previewText('日期','地点').apply(),/decode failed/);
+ assert.equal(JSON.stringify(e.getProject().pages),original);
+ assert.equal(e.getHistory().index,prev);assert.equal(e.isBusy(),false);
+});
+
 test('locking a text object exits text editing and blocks both drag transforms and editing',()=>{
   const f=fixture();const text=object('textbox',{isEditing:true});f.context.subject=text;
   f.run('setLocked(subject,true)');

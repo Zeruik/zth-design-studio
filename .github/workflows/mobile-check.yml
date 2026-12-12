@@ -1,0 +1,28 @@
+name: Mobile editor simulation
+on:
+  push:
+    branches: ['release/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+      - name: Simulate touch, rotation, selective replacement, undo, redo, restart and export
+        run: xvfb-run -a node scripts/smoke-mobile.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Mobile-editor-evidence-${{ github.sha }}
+          path: qa/mobile-simulation-*.png
+          retention-days: 7
+          if-no-files-found: warn

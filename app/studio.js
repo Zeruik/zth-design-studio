@@ -156,6 +156,102 @@ function start(){
  const board=modal('页面总览','pageBoard'),grid=el('div','st-board'),boardFooter=el('div','st-foot');
  const count=el('span'),play=button('演示作品  ▷',()=>present(E.getPages().findIndex(p=>p.active)),'primary');
  boardFooter.append(count,play);board.append(grid,boardFooter);
+ const replaceDialog=modal('跨页替换文案','studioReplace'),area=el('div','st-split'),side=el('div','st-find'),
+  sheet=el('div','st-preview'),frame=el('div','st-frame'),compare=el('div','st-meta'),
+  find=el('input'),to=el('input'),scope=el('div','st-caption'),list=el('div','st-results'),
+  report=el('span'),bottom=el('div','st-foot'),hint=el('small');
+ find.placeholder='查找文字';to.placeholder='替换为 · 留空将删除匹配文字';
+ find.maxLength=256;to.maxLength=512;
+ for(const input of [find,to]){
+  input.setAttribute('aria-label',input.placeholder);input.autocomplete='off';
+  input.oninput=queueSearch;
+ }
+ const beforeButton=button('原稿',()=>showPage(true)),afterButton=button('替换后',()=>showPage(false));
+ compare.append(beforeButton,afterButton);sheet.append(frame,compare);
+ const toggle=button('全选',()=>{
+  const boxes=[...list.querySelectorAll('input')],all=boxes.every(box=>box.checked);
+  for(const box of boxes)box.checked=!all;
+  summarize();
+ });
+ const summary=el('strong');scope.append(summary,toggle);side.append(find,to,scope,list,hint);
+ area.append(sheet,side);report.setAttribute('role','status');
+ const confirm=button('应用替换',replaceSelected,'primary');bottom.append(report,confirm);
+ replaceDialog.append(area,bottom);
+ let plan,focusPage,searchTimer,paintToken=0,applying=false;
+ function openReplace(){
+  if(E.isBusy()||replaceDialog.open)return;
+  find.value=to.value='';replaceDialog.showModal();search();find.focus();
+ }
+ menu.append(button('跨页替换文案',openReplace));
+ board.querySelector('.st-close').before(button('替换文案',openReplace,'st-open-replace'));
+ document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='h'&&!e.isComposing&&!document.querySelector('dialog[open]')){
+   e.preventDefault();openReplace();
+  }
+ });
+ function queueSearch(){
+  clearTimeout(searchTimer);++paintToken;plan=null;confirm.disabled=true;
+  searchTimer=setTimeout(search,180);
+ }
+ function search(){
+  list.replaceChildren();plan=null;confirm.disabled=true;toggle.hidden=true;report.textContent='';
+  summary.textContent='逐字匹配 · 区分大小写';hint.textContent='自动适配字号。锁定、隐藏和局部单独设样式的文字会保留。';
+  frame.textContent='输入要更新的文字，按页查看效果';compare.hidden=true;
+  if(!find.value)return;
+  try{plan=E.previewText(find.value,to.value);}
+  catch(e){report.textContent=e.message;return;}
+  summary.textContent=plan.rows.length+' 页 · '+plan.total+' 处匹配';
+  if(plan.skipped||plan.tooLong)hint.textContent='已跳过 '+plan.skipped+' 个受保护文字层，'+plan.tooLong+' 个超出排版范围的文字层。';
+  if(!plan.total){frame.textContent='没有找到可替换的文字';return;}
+  toggle.hidden=false;compare.hidden=false;
+  for(const row of plan.rows){
+   const line=el('div','st-hit'),box=el('input'),inspect=button('',()=>{focusPage=row.index;showPage(false);});
+   box.type='checkbox';box.checked=true;box.value=row.index;box.onchange=summarize;
+   box.setAttribute('aria-label','替换第 '+(row.index+1)+' 页');
+   inspect.append(el('strong','',String(row.index+1).padStart(2,'0')+' · '+row.name+'  /  '+row.count+' 处'));
+   for(const item of row.changes){
+    const snippet=el('span');
+    snippet.append(el('del','',item.before.slice(item.at,item.at+find.value.length)),el('b','',' → '),
+     el('ins','',to.value||'删除'),el('small','',item.shrunk?' · 已缩小字号':''));
+    inspect.append(snippet);
+   }
+   line.append(box,inspect);list.append(line);
+  }
+  if(!plan.rows.some(r=>r.index===focusPage))focusPage=plan.rows[0].index;
+  summarize();showPage(false);
+ }
+ async function showPage(before){
+  if(!plan)return;
+  const token=++paintToken;
+  for(const line of list.children)line.lastElementChild.setAttribute('aria-pressed',String(+line.firstElementChild.value===focusPage));
+  beforeButton.setAttribute('aria-pressed',String(before));afterButton.setAttribute('aria-pressed',String(!before));
+  try{
+   const image=await paint(plan.getPage(focusPage,before),1100);
+   if(token===paintToken)frame.replaceChildren(image);
+  }catch{if(token===paintToken)frame.textContent='此页无法预览';}
+ }
+ function selectedPages(){return [...list.querySelectorAll('input:checked')].map(box=>+box.value);}
+ function summarize(){
+  if(!plan)return;
+  const indices=selectedPages(),hits=plan.rows.reduce((n,r)=>n+(indices.includes(r.index)?r.count:0),0);
+  toggle.textContent=indices.length===plan.rows.length?'取消全选':'全选';
+  report.textContent='已选 '+indices.length+' 页 · 可一次撤销';
+  confirm.textContent=(to.value?'替换 ':'删除 ')+hits+' 处';
+  confirm.disabled=!hits||find.value===to.value||applying;
+ }
+ async function replaceSelected(){
+  if(!plan||applying||confirm.disabled)return;
+  applying=true;replaceDialog.inert=true;
+  try{
+   if(await plan.apply(selectedPages())){
+    replaceDialog.close();if(board.open)overview();
+    E.toast('文案已更新 · 可一次撤销');
+   }
+  }catch(e){report.textContent=e.message;}
+  finally{applying=false;replaceDialog.inert=false;}
+ }
+ replaceDialog.oncancel=e=>{if(applying)e.preventDefault();};
+ replaceDialog.onclose=()=>{++paintToken;clearTimeout(searchTimer);plan=null;list.replaceChildren();frame.replaceChildren();};
  let revision=0;
  async function overview(){
   if(E.isBusy())return;
@@ -198,11 +294,28 @@ function start(){
  let startX;screen.onpointerdown=e=>{startX=e.clientX;screen.setPointerCapture(e.pointerId);};
  screen.onpointerup=e=>{const delta=e.clientX-startX;if(Math.abs(delta)>40)present(slide+(delta<0?1:-1));};
  const bulk=el('div','st-bulk'),bulkInfo=el('div','st-status');
+ const rangeLabel=el('label','st-range','批量导出页码'),range=el('input');
+ range.placeholder='全部页面，例如 1-3, 5';
+ range.maxLength=150;rangeLabel.append(range);
+ bulkInfo.setAttribute('role','status');
+ range.oninput=()=>{
+  try{
+   const indices=ZTH_ALGORITHMS.pageSelection(range.value,E.getPages().length);
+   bulkInfo.textContent='将按输入顺序导出 '+indices.length+' 页';
+   bulk.querySelectorAll('button').forEach(b=>b.disabled=false);
+  }catch(error){
+   bulkInfo.textContent=error.message;bulk.querySelectorAll('button').forEach(b=>b.disabled=true);
+  }
+ };
+ $('exportDialog').addEventListener('close',()=>{
+  if(!bulk.inert){range.value='';range.oninput();bulkInfo.textContent='';}
+ });
  async function exportAll(kind){
   if(E.isBusy()||bulk.inert)return;
-  bulk.inert=true;
+  bulk.inert=true;range.disabled=true;
   try{
-   const doc=E.getProject(),pages=JSON.parse(JSON.stringify(doc.pages));
+   const doc=E.getProject(),indices=ZTH_ALGORITHMS.pageSelection(range.value,doc.pages.length);
+   const pages=JSON.parse(JSON.stringify(indices.map(i=>doc.pages[i])));
    const zip=kind==='zip'?new JSZip():null;
    let pdf,total=0;
    for(const [i,page] of pages.entries()){
@@ -213,7 +326,7 @@ function start(){
      if(!blob)throw Error('无法生成图片');
      total+=blob.size;
      if(total>180*1024*1024)throw Error('图片总量过大，请分开导出');
-     zip.file(String(i+1).padStart(2,'0')+'.png',await blob.arrayBuffer());
+     zip.file(String(i+1).padStart(2,'0')+(range.value.trim()?'-p'+(indices[i]+1):'')+'.png',await blob.arrayBuffer());
     }else{
      const size=[page.width,page.height],orientation=page.width>page.height?'landscape':'portrait';
      if(!pdf)pdf=new jspdf.jsPDF({orientation,unit:'px',format:size,hotfixes:['px_scaling']});else pdf.addPage(size,orientation);
@@ -222,13 +335,14 @@ function start(){
     surface.width=surface.height=1;
    }
    const blob=zip?await zip.generateAsync({type:'blob'}):pdf.output('blob');
-   await E.download(blob,doc.name.replace(/[\\/:*?"<>|]/g,'-')+'-全部页面.'+kind);
+   const suffix=range.value.trim()?'-选定页面':'-全部页面';
+   await E.download(blob,doc.name.replace(/[\\/:*?"<>|]/g,'-')+suffix+'.'+kind);
    bulkInfo.textContent='';$('exportDialog').close();
   }catch(e){bulkInfo.textContent='导出未完成 · '+e.message;}
-  finally{bulk.inert=false;}
+  finally{bulk.inert=false;range.disabled=false;}
  }
- bulk.append(button('全部页面 · PDF',()=>exportAll('pdf')),button('全部 PNG · ZIP',()=>exportAll('zip')));
- $('downloadBtn').after(bulk,bulkInfo);
+ bulk.append(button('多页 PDF',()=>exportAll('pdf')),button('PNG 压缩包',()=>exportAll('zip')));
+ $('downloadBtn').after(rangeLabel,bulk,bulkInfo);
  window.ZTH_STUDIO={open,overview};
 }
 start();

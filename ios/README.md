@@ -1,4 +1,4 @@
-# ZTH Design Studio 5.0 — iOS / iPadOS
+# ZTH Design Studio 5.1 — iOS / iPadOS
 
 这是原生 iOS Xcode 工程，内置完整离线编辑器；支持 iPhone / iPad、横竖屏、安全区、文件导入和“存储到文件”。它不是签名 IPA，也不是 App Store/TestFlight 发布。
 
